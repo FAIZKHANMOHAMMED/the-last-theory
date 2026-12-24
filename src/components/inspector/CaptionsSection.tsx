@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Captions,
   Download,
+  Pin,
   Plus,
   Radio,
   Sparkles,
@@ -13,7 +14,10 @@ import {
 } from "lucide-react";
 import { CAPTION_STYLES } from "@/lib/constants";
 import { exportChunksToSrt, exportChunksToVtt } from "@/lib/captionEngine";
-import { getTimelineAtVoiceoverOffset } from "@/lib/pacing";
+import {
+  getTimelineAtVoiceoverOffset,
+  getVoiceoverOffsetAtTimeline,
+} from "@/lib/pacing";
 import { cn, downloadBlob, formatTimecode } from "@/lib/utils";
 import { useStudioStore } from "@/store/useStudioStore";
 import { CollapsibleCard } from "./CollapsibleCard";
@@ -37,21 +41,77 @@ export function CaptionsSection({
   const updateCaptionSettings = useStudioStore((s) => s.updateCaptionSettings);
   const regenerateCaptions = useStudioStore((s) => s.regenerateCaptions);
   const updateChunk = useStudioStore((s) => s.updateChunk);
-  const nudgeChunk = useStudioStore((s) => s.nudgeChunk);
   const deleteChunk = useStudioStore((s) => s.deleteChunk);
   const addChunkAfter = useStudioStore((s) => s.addChunkAfter);
   const startTapToSync = useStudioStore((s) => s.startTapToSync);
   const stopTapToSync = useStudioStore((s) => s.stopTapToSync);
 
   const { captions } = project;
+  const chunkListRef = useRef<HTMLDivElement | null>(null);
+  const useTimelinePaceMap =
+    project.voiceover.duration > 0 && project.syncCaptionsToAudioPace !== false;
+
+  const toTimelineTime = (storedSec: number) =>
+    useTimelinePaceMap ? getTimelineAtVoiceoverOffset(project, storedSec) : storedSec;
+
+  const toStoredTime = (timelineSec: number) =>
+    useTimelinePaceMap
+      ? getVoiceoverOffsetAtTimeline(project, Math.max(0, timelineSec)).bufferOffset
+      : Math.max(0, timelineSec);
+
+  const setChunkTimelineBound = (
+    chunk: (typeof captions.chunks)[number],
+    field: "start" | "end",
+    nextTimelineSec: number
+  ) => {
+    const safeTl = Math.max(0, Number(nextTimelineSec.toFixed(2)));
+    const curTlStart = toTimelineTime(chunk.start);
+    const curTlEnd = toTimelineTime(chunk.end);
+    const clampedTl =
+      field === "start"
+        ? Math.min(safeTl, Math.max(0, curTlEnd - 0.1))
+        : Math.max(safeTl, curTlStart + 0.1);
+    const storedVal = Number(toStoredTime(clampedTl).toFixed(3));
+    if (field === "start") {
+      updateChunk(chunk.id, { start: Math.max(0, Math.min(storedVal, chunk.end - 0.08)) });
+    } else {
+      updateChunk(chunk.id, { end: Math.max(chunk.start + 0.08, storedVal) });
+    }
+  };
+
+  // Auto-keep the live active caption chunk visible inside the inline editor list
+  useEffect(() => {
+    if (!activeChunkId || !chunkListRef.current) return;
+    const container = chunkListRef.current;
+    const el = container.querySelector<HTMLElement>(`[data-chunk-id="${activeChunkId}"]`);
+    if (!el) return;
+    const elTop = el.offsetTop;
+    const elBottom = elTop + el.offsetHeight;
+    if (elTop < container.scrollTop) {
+      container.scrollTo({ top: Math.max(0, elTop - 8), behavior: "smooth" });
+    } else if (elBottom > container.scrollTop + container.clientHeight) {
+      container.scrollTo({
+        top: elBottom - container.clientHeight + 8,
+        behavior: "smooth",
+      });
+    }
+  }, [activeChunkId]);
+
+  // Export SRT/VTT using the actual paced video timeline timestamps so subtitles match the render
+  const getTimelineChunksForExport = () =>
+    captions.chunks.map((c) => ({
+      ...c,
+      start: Number(toTimelineTime(c.start).toFixed(3)),
+      end: Number(Math.max(toTimelineTime(c.start) + 0.1, toTimelineTime(c.end)).toFixed(3)),
+    }));
 
   const handleExportSrt = () => {
-    const content = exportChunksToSrt(captions.chunks, captions.uppercase);
+    const content = exportChunksToSrt(getTimelineChunksForExport(), captions.uppercase);
     downloadBlob(new Blob([content], { type: "text/plain;charset=utf-8" }), "reelforge-captions.srt");
   };
 
   const handleExportVtt = () => {
-    const content = exportChunksToVtt(captions.chunks, captions.uppercase);
+    const content = exportChunksToVtt(getTimelineChunksForExport(), captions.uppercase);
     downloadBlob(new Blob([content], { type: "text/vtt;charset=utf-8" }), "reelforge-captions.vtt");
   };
 
@@ -271,38 +331,63 @@ export function CaptionsSection({
           </button>
         </div>
 
-        <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
+        <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+          <span>
+            {useTimelinePaceMap
+              ? "Live video timeline timestamps (auto-tracked)"
+              : "Timeline timestamps"}
+          </span>
+          <span className="text-amber-300">Playhead {formatTimecode(currentTime)}</span>
+        </div>
+
+        <div ref={chunkListRef} className="space-y-2 max-h-72 overflow-y-auto pr-0.5 relative">
           {captions.chunks.map((chunk) => {
             const isActive = chunk.id === activeChunkId;
+            const tlStart = toTimelineTime(chunk.start);
+            const tlEnd = Math.max(tlStart + 0.08, toTimelineTime(chunk.end));
+            const paceShifted =
+              useTimelinePaceMap &&
+              (Math.abs(tlStart - chunk.start) >= 0.05 || Math.abs(tlEnd - chunk.end) >= 0.05);
+
             return (
               <div
                 key={chunk.id}
+                data-chunk-id={chunk.id}
                 className={cn(
                   "p-2 rounded-lg border space-y-1.5 transition",
                   isActive
-                    ? "border-amber-400/70 bg-amber-500/10"
+                    ? "border-amber-400/80 bg-amber-500/12 ring-1 ring-amber-400/30"
                     : "border-white/10 bg-obsidian-950/70"
                 )}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target =
-                        project.voiceover.duration > 0 && project.syncCaptionsToAudioPace !== false
-                          ? getTimelineAtVoiceoverOffset(project, chunk.start)
-                          : chunk.start;
-                      onSeek(target + 0.02);
-                    }}
-                    className="text-[10px] font-mono text-amber-400 hover:underline"
-                    title="Jump to chunk"
-                  >
-                    {formatTimecode(chunk.start)} → {formatTimecode(chunk.end)}
-                  </button>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {isActive && (
+                      <span className="px-1 py-0.5 rounded bg-amber-500 text-obsidian-950 text-[8px] font-mono font-bold shrink-0">
+                        LIVE
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onSeek(tlStart + 0.02)}
+                      className="text-[10px] font-mono text-amber-400 hover:underline truncate"
+                      title="Jump to actual video timeline position"
+                    >
+                      {formatTimecode(tlStart)} → {formatTimecode(tlEnd)}
+                    </button>
+                    {paceShifted && (
+                      <span
+                        className="text-[9px] font-mono text-slate-500 shrink-0"
+                        title={`Original voiceover audio timestamp: ${formatTimecode(chunk.start)} → ${formatTimecode(chunk.end)}`}
+                      >
+                        (src {formatTimecode(chunk.start)})
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => deleteChunk(chunk.id)}
-                    className="text-slate-500 hover:text-rose-400 p-0.5"
+                    className="text-slate-500 hover:text-rose-400 p-0.5 shrink-0"
                     title="Delete chunk"
                   >
                     <Trash2 className="w-3 h-3" />
@@ -320,54 +405,70 @@ export function CaptionsSection({
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => nudgeChunk(chunk.id, "start", -0.1)}
+                      onClick={() => setChunkTimelineBound(chunk, "start", currentTime)}
+                      title={`Stamp start to playhead (${formatTimecode(currentTime)})`}
+                      className="px-1 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30"
+                    >
+                      <Pin className="w-2.5 h-2.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChunkTimelineBound(chunk, "start", tlStart - 0.1)}
                       className="px-1 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 text-slate-300"
                     >
-                      -0.1
+                      -
                     </button>
                     <input
                       type="number"
                       step={0.1}
-                      value={chunk.start}
+                      value={Number(tlStart.toFixed(2))}
                       onChange={(e) =>
-                        updateChunk(chunk.id, { start: Math.max(0, parseFloat(e.target.value) || 0) })
+                        setChunkTimelineBound(chunk, "start", parseFloat(e.target.value) || 0)
                       }
                       className="w-full min-w-0 px-1 py-0.5 rounded bg-obsidian-900 border border-white/10 text-center text-slate-200"
+                      title="Start time on video timeline (seconds)"
                     />
                     <button
                       type="button"
-                      onClick={() => nudgeChunk(chunk.id, "start", 0.1)}
+                      onClick={() => setChunkTimelineBound(chunk, "start", tlStart + 0.1)}
                       className="px-1 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 text-slate-300"
                     >
-                      +0.1
+                      +
                     </button>
                   </div>
 
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => nudgeChunk(chunk.id, "end", -0.1)}
+                      onClick={() => setChunkTimelineBound(chunk, "end", tlEnd - 0.1)}
                       className="px-1 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 text-slate-300"
                     >
-                      -0.1
+                      -
                     </button>
                     <input
                       type="number"
                       step={0.1}
-                      value={chunk.end}
+                      value={Number(tlEnd.toFixed(2))}
                       onChange={(e) =>
-                        updateChunk(chunk.id, {
-                          end: Math.max(chunk.start + 0.1, parseFloat(e.target.value) || 0.2),
-                        })
+                        setChunkTimelineBound(chunk, "end", parseFloat(e.target.value) || 0.2)
                       }
                       className="w-full min-w-0 px-1 py-0.5 rounded bg-obsidian-900 border border-white/10 text-center text-slate-200"
+                      title="End time on video timeline (seconds)"
                     />
                     <button
                       type="button"
-                      onClick={() => nudgeChunk(chunk.id, "end", 0.1)}
+                      onClick={() => setChunkTimelineBound(chunk, "end", tlEnd + 0.1)}
                       className="px-1 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 text-slate-300"
                     >
-                      +0.1
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChunkTimelineBound(chunk, "end", currentTime)}
+                      title={`Stamp end to playhead (${formatTimecode(currentTime)})`}
+                      className="px-1 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30"
+                    >
+                      <Pin className="w-2.5 h-2.5" />
                     </button>
                   </div>
                 </div>

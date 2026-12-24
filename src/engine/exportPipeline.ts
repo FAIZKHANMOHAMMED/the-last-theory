@@ -10,12 +10,20 @@ export interface ExportJobResult {
   mimeType: string;
   fileName: string;
   usedFallback: boolean;
+  framesRendered: number;
+  sizeBytes: number;
 }
 
+type RequestFrameTrack = MediaStreamTrack & {
+  requestFrame?: () => void;
+};
+
 /**
- * Hardware-locked real-time MediaRecorder export pipeline.
- * Captures the canvas stream + Web Audio MediaStreamDestination (preferring MP4 H.264/AAC
- * with automatic WebM VP9/Opus fallback).
+ * Hardware-locked, FPS-paced MediaRecorder export pipeline.
+ * - Pre-warms image/video clips before frame 0 so exports don't stall or flash fallbacks.
+ * - Paces Canvas 2D compositing strictly to target FPS using captureStream(0) + requestFrame()
+ *   when supported (eliminates 2x-4x wasted renders on 60/120/144Hz monitors).
+ * - Sets explicit 192 kbps audio bitrate and throttles React progress updates.
  */
 export async function exportProjectVideo(
   project: ReelForgeProject,
@@ -35,6 +43,15 @@ export async function exportProjectVideo(
     project.exportSettings.resolution
   );
   const fps = project.exportSettings.fps;
+  const frameIntervalSec = 1 / Math.max(1, fps);
+
+  // Pre-warm images and seek video clips to trimStart before creating encoder stream
+  await compositor.prepareForExport(project);
+
+  if (options.abortSignal?.aborted) {
+    throw new Error("Export cancelled by user.");
+  }
+
   const exportCanvas = document.createElement("canvas");
   exportCanvas.width = width;
   exportCanvas.height = height;
@@ -46,7 +63,23 @@ export async function exportProjectVideo(
     options.onFallbackNotice?.(chosenMime || "video/webm");
   }
 
-  const canvasStream = exportCanvas.captureStream(fps);
+  // Prefer manual frame push (captureStream(0)) so exactly 1 frame is encoded per rendered frame
+  let manualFramePush = false;
+  let canvasStream: MediaStream;
+  try {
+    canvasStream = exportCanvas.captureStream(0);
+    const vTrack = canvasStream.getVideoTracks()[0] as RequestFrameTrack | undefined;
+    if (vTrack && typeof vTrack.requestFrame === "function") {
+      manualFramePush = true;
+    } else {
+      canvasStream.getTracks().forEach((tr) => tr.stop());
+      canvasStream = exportCanvas.captureStream(fps);
+    }
+  } catch {
+    canvasStream = exportCanvas.captureStream(fps);
+  }
+
+  const videoTrack = canvasStream.getVideoTracks()[0] as RequestFrameTrack | undefined;
   const audioStream = audioEngine.getAudioStream();
   const combinedTracks = [
     ...canvasStream.getVideoTracks(),
@@ -54,15 +87,25 @@ export async function exportProjectVideo(
   ];
   const combinedStream = new MediaStream(combinedTracks);
 
-  const bitrateBps = Math.max(2, project.exportSettings.bitrateMbps) * 1_000_000;
+  const videoBitsPerSecond = Math.max(2, project.exportSettings.bitrateMbps) * 1_000_000;
+  const audioBitsPerSecond = 192_000;
+
   let recorder: MediaRecorder;
   try {
-    recorder = chosenMime
-      ? new MediaRecorder(combinedStream, { mimeType: chosenMime, videoBitsPerSecond: bitrateBps })
-      : new MediaRecorder(combinedStream, { videoBitsPerSecond: bitrateBps });
+    const recOpts: MediaRecorderOptions = {
+      videoBitsPerSecond,
+      audioBitsPerSecond,
+      ...(chosenMime ? { mimeType: chosenMime } : {}),
+    };
+    recorder = new MediaRecorder(combinedStream, recOpts);
   } catch {
-    // Secondary fallback without explicit mimeType
-    recorder = new MediaRecorder(combinedStream);
+    try {
+      recorder = chosenMime
+        ? new MediaRecorder(combinedStream, { mimeType: chosenMime, videoBitsPerSecond })
+        : new MediaRecorder(combinedStream, { videoBitsPerSecond });
+    } catch {
+      recorder = new MediaRecorder(combinedStream);
+    }
   }
 
   const chunks: BlobPart[] = [];
@@ -100,9 +143,15 @@ export async function exportProjectVideo(
   });
 
   audioEngine.start(project, 0);
-  recorder.start(250);
+  // Larger 1000ms timeslice reduces chunk allocations & GC overhead during long exports
+  recorder.start(1000);
+  if (manualFramePush) videoTrack?.requestFrame?.();
 
+  let framesRendered = 1;
+  let lastProgressPct = 0;
+  let nextFrameAtSec = frameIntervalSec;
   let rafId = 0;
+
   try {
     await new Promise<void>((resolve, reject) => {
       const step = () => {
@@ -111,21 +160,43 @@ export async function exportProjectVideo(
           reject(new Error("Export cancelled by user."));
           return;
         }
+
         const t = audioEngine.getCurrentTime();
         audioEngine.tick(project, t);
-        compositor.renderFrame(exportCanvas, project, t, {
-          isPlaying: true,
-          includeSafeZone: false,
-          forExport: true,
-        });
-        const pct = Math.min(99, Math.round((t / Math.max(0.1, totalDuration)) * 100));
-        options.onProgress(pct);
 
         if (t >= totalDuration) {
+          // Ensure final frame is rendered cleanly at exact end
+          compositor.renderFrame(exportCanvas, project, totalDuration, {
+            isPlaying: true,
+            includeSafeZone: false,
+            forExport: true,
+          });
+          if (manualFramePush) videoTrack?.requestFrame?.();
+          framesRendered++;
           cancelAnimationFrame(rafId);
           resolve();
           return;
         }
+
+        // Only composite & push a frame when the target FPS slot is reached
+        if (t >= nextFrameAtSec - 0.002) {
+          compositor.renderFrame(exportCanvas, project, t, {
+            isPlaying: true,
+            includeSafeZone: false,
+            forExport: true,
+          });
+          if (manualFramePush) videoTrack?.requestFrame?.();
+          framesRendered++;
+          nextFrameAtSec = Math.max(nextFrameAtSec + frameIntervalSec, t + frameIntervalSec * 0.5);
+
+          // Throttle React progress callbacks to integer percent changes only
+          const pct = Math.min(99, Math.round((t / Math.max(0.1, totalDuration)) * 100));
+          if (pct !== lastProgressPct) {
+            lastProgressPct = pct;
+            options.onProgress(pct);
+          }
+        }
+
         rafId = requestAnimationFrame(step);
       };
       rafId = requestAnimationFrame(step);
@@ -140,6 +211,10 @@ export async function exportProjectVideo(
   }
 
   const blob = await stopPromise;
+  // Release offscreen 1080p/4K GPU/RAM buffers immediately after encoding completes
+  exportCanvas.width = 0;
+  exportCanvas.height = 0;
+
   options.onProgress(100);
 
   const actualMime = blob.type || recorder.mimeType || chosenMime || "video/webm";
@@ -159,5 +234,7 @@ export async function exportProjectVideo(
     mimeType: actualMime,
     fileName,
     usedFallback,
+    framesRendered,
+    sizeBytes: blob.size,
   };
 }

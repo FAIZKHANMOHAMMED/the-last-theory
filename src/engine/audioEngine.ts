@@ -174,9 +174,14 @@ export class ReelForgeAudioEngine {
     const remainingDelay = info.inDelay ? info.delayRemaining : 0;
 
     const when = this.ctx.currentTime + remainingDelay;
+    // Brief 10ms micro-fade prevents audible clicks/pops on seek, resume, or delay exit
     if (remainingDelay > 0.005) {
       gain.gain.setValueAtTime(0.0, this.ctx.currentTime);
-      gain.gain.setValueAtTime(1.0, when);
+      gain.gain.setValueAtTime(0.0, when);
+      gain.gain.linearRampToValueAtTime(1.0, when + 0.01);
+    } else {
+      gain.gain.setValueAtTime(0.0, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(1.0, this.ctx.currentTime + 0.01);
     }
 
     try {

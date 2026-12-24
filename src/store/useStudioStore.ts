@@ -195,6 +195,9 @@ interface StudioState {
   regenerateCaptions: (
     options?: {
       pauses?: Array<{ start: number; end: number; midpoint: number; duration: number }>;
+      speechSegments?: Array<{ start: number; end: number; duration: number }>;
+      speechStart?: number;
+      speechEnd?: number;
       preAlignedWords?: Array<{ text: string; start: number; end: number }>;
       snapScenes?: boolean;
       targetDuration?: number;
@@ -862,13 +865,19 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
       const nextScenes =
         options?.snapScenes && options.pauses && s.project.voiceover.duration > 0
-          ? snapScenesToAudioPauses(s.project.scenes, s.project.voiceover.duration, options.pauses)
+          ? snapScenesToAudioPauses(s.project.scenes, s.project.voiceover.duration, options.pauses, {
+              globalMasterSpeed: s.project.globalMasterSpeed,
+              globalAudioSpeed: s.project.globalAudioSpeed,
+            })
           : s.project.scenes;
 
       const chunks = generateCaptionChunks(s.project.captions.script, targetDur, {
         wordsPerChunk: s.project.captions.wordsPerChunk,
         globalPace: s.project.captions.globalPace,
         pauses: options?.pauses,
+        speechSegments: options?.speechSegments,
+        speechStart: options?.speechStart,
+        speechEnd: options?.speechEnd,
         preAlignedWords: options?.preAlignedWords,
       });
 

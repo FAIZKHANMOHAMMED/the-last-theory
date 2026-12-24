@@ -15,7 +15,7 @@ import {
   saveProjectToDb,
 } from "@/lib/idb";
 import { importProjectFile } from "@/lib/projectIO";
-import { getTotalTimelineDuration, uid } from "@/lib/utils";
+import { formatBytes, getTotalTimelineDuration, uid } from "@/lib/utils";
 import { useStudioStore } from "@/store/useStudioStore";
 import type { AutoFixAction, ReelForgeProject } from "@/types/studio";
 import { TopBar } from "./TopBar";
@@ -396,13 +396,16 @@ export function StudioShell() {
       });
       regenerateCaptions({
         pauses: rms.pauses,
+        speechSegments: rms.speechSegments,
+        speechStart: rms.speechStart,
+        speechEnd: rms.speechEnd,
         snapScenes: true,
         targetDuration: buffer.duration,
       });
       pushToast({
         kind: "success",
         title: "Voiceover loaded & auto-synced",
-        message: `${buffer.duration.toFixed(1)}s decoded · ${rms.pauses.length} spoken pauses snapped.`,
+        message: `${buffer.duration.toFixed(1)}s decoded · ${rms.speechSegments.length} speech islands · ${rms.pauses.length} pauses snapped.`,
       });
     } catch (err) {
       recordDiagnostic(
@@ -523,13 +526,16 @@ export function StudioShell() {
     }
     regenerateCaptions({
       pauses: rms.pauses,
+      speechSegments: rms.speechSegments,
+      speechStart: rms.speechStart,
+      speechEnd: rms.speechEnd,
       snapScenes,
       targetDuration: audioEngine.getBuffer()?.duration,
     });
     pushToast({
       kind: "success",
       title: "20ms RMS Pause Sync Complete",
-      message: `${rms.pauses.length} spoken silences detected and snapped.`,
+      message: `${rms.speechSegments.length} speech islands & ${rms.pauses.length} pauses mapped.`,
     });
   };
 
@@ -585,7 +591,7 @@ export function StudioShell() {
       pushToast({
         kind: "success",
         title: "Export Downloaded",
-        message: `${result.fileName} (${result.mimeType})`,
+        message: `${result.fileName} · ${formatBytes(result.sizeBytes)} · ${result.framesRendered} frames`,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Export failed";

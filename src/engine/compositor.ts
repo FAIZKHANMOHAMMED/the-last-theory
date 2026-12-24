@@ -29,6 +29,25 @@ export interface CompositorCallbacks {
   onMediaError?: (sceneId: string, message: string) => void;
 }
 
+interface CachedCaptionLayout {
+  key: string;
+  font: string;
+  spaceW: number;
+  widest: number;
+  lineH: number;
+  blockH: number;
+  lines: Array<{
+    lineW: number;
+    words: Array<{
+      text: string;
+      label: string;
+      start: number;
+      end: number;
+      width: number;
+    }>;
+  }>;
+}
+
 /**
  * Offscreen Double-Buffered HTML5 Canvas 2D Compositor (`offA` / `offB`).
  * Scales cleanly from preview resolution up to 1080p and 4K via normalized virtual coordinates.
@@ -45,6 +64,8 @@ export class ReelForgeCompositor {
 
   private imageCache = new Map<string, HTMLImageElement>();
   private videoCache = new Map<string, HTMLVideoElement>();
+  private captionLayoutCache: CachedCaptionLayout | null = null;
+  private vignetteCache = new WeakMap<CanvasRenderingContext2D, { key: string; grad: CanvasGradient }>();
   private callbacks: CompositorCallbacks = {};
 
   constructor(callbacks?: CompositorCallbacks) {
@@ -176,6 +197,72 @@ export class ReelForgeCompositor {
       if (url !== exceptSceneUrl && !video.paused) {
         video.pause();
       }
+    }
+  }
+
+  /**
+   * Pre-warms image and video elements before starting export so frame 0 and early
+   * scene cuts render immediately without black frames or decoder stalls.
+   */
+  public async prepareForExport(project: ReelForgeProject): Promise<void> {
+    this.syncMediaElements(project);
+    const tasks: Promise<void>[] = [];
+
+    for (const scene of project.scenes) {
+      const url = scene.media.objectUrl || scene.media.embeddedDataUrl;
+      if (!url) continue;
+
+      if (scene.media.type === "image") {
+        const img = this.imageCache.get(url);
+        if (img && !img.complete) {
+          tasks.push(
+            new Promise<void>((resolve) => {
+              const timer = setTimeout(resolve, 1500);
+              const done = () => {
+                clearTimeout(timer);
+                resolve();
+              };
+              img.addEventListener("load", done, { once: true });
+              img.addEventListener("error", done, { once: true });
+            })
+          );
+        }
+      } else if (scene.media.type === "video") {
+        const video = this.videoCache.get(url);
+        if (!video) continue;
+        const trimStart = Math.max(0, scene.media.video.trimStart || 0);
+        tasks.push(
+          new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, 1800);
+            const finish = () => {
+              clearTimeout(timer);
+              resolve();
+            };
+            const doSeek = () => {
+              if (Math.abs(video.currentTime - trimStart) <= 0.08) {
+                finish();
+                return;
+              }
+              video.addEventListener("seeked", finish, { once: true });
+              try {
+                video.currentTime = trimStart;
+              } catch {
+                finish();
+              }
+            };
+            if (video.readyState >= 2) {
+              doSeek();
+            } else {
+              video.addEventListener("canplay", doSeek, { once: true });
+              video.addEventListener("error", finish, { once: true });
+            }
+          })
+        );
+      }
+    }
+
+    if (tasks.length > 0) {
+      await Promise.all(tasks);
     }
   }
 
@@ -319,7 +406,9 @@ export class ReelForgeCompositor {
 
         video.playbackRate = clamp(effectiveVideoRate, 0.25, 4.0);
         video.muted = scene.media.video.muted;
-        if (Math.abs(video.currentTime - targetTime) > 0.22) {
+        // Wider drift tolerance during continuous playback prevents stalling the video decoder with constant seeks
+        const seekTolerance = isPlaying ? 0.38 : 0.12;
+        if (Math.abs(video.currentTime - targetTime) > seekTolerance) {
           try {
             video.currentTime = targetTime;
           } catch {
@@ -362,19 +451,28 @@ export class ReelForgeCompositor {
       ctx.restore();
     }
 
-    // Per-scene Vignette
+    // Per-scene Vignette (cached per context to remain 100% spec-safe across offA/offB)
     if (scene.grade.vignette > 0.01) {
       ctx.save();
-      const grad = ctx.createRadialGradient(
-        w * 0.5,
-        h * 0.5,
-        Math.min(w, h) * 0.26,
-        w * 0.5,
-        h * 0.5,
-        Math.max(w, h) * 0.78
-      );
-      grad.addColorStop(0, "rgba(0,0,0,0)");
-      grad.addColorStop(1, `rgba(0,0,0,${clamp(scene.grade.vignette * 0.85, 0, 0.9)})`);
+      const vRounded = Math.round(clamp(scene.grade.vignette, 0, 1) * 50) / 50;
+      const vKey = `${w}x${h}_${vRounded}`;
+      const cached = this.vignetteCache.get(ctx);
+      let grad: CanvasGradient;
+      if (cached && cached.key === vKey) {
+        grad = cached.grad;
+      } else {
+        grad = ctx.createRadialGradient(
+          w * 0.5,
+          h * 0.5,
+          Math.min(w, h) * 0.26,
+          w * 0.5,
+          h * 0.5,
+          Math.max(w, h) * 0.78
+        );
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(1, `rgba(0,0,0,${clamp(vRounded * 0.85, 0, 0.9)})`);
+        this.vignetteCache.set(ctx, { key: vKey, grad });
+      }
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
@@ -531,55 +629,67 @@ export class ReelForgeCompositor {
     const centerX = w * 0.5;
     const centerY = (clamp(captions.yPosition, 10, 92) / 100) * h;
 
-    const displayWords = chunk.words.length
-      ? chunk.words
-      : [{ text: chunk.text, start: chunk.start, end: chunk.end }];
-
-    const formattedWords = displayWords.map((wd) => ({
-      ...wd,
-      label: captions.uppercase ? wd.text.toUpperCase() : wd.text,
-    }));
-
-    ctx.save();
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "left";
-
     const fontWeight = captions.style === "minimal_cinema" ? 600 : 800;
     const fontFamily =
       captions.style === "minimal_cinema"
         ? `"Inter", system-ui, sans-serif`
         : `"Space Grotesk", "Inter", system-ui, sans-serif`;
-    ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+    const font = `${fontWeight} ${fontSize}px ${fontFamily}`;
 
-    const spaceW = ctx.measureText(" ").width * 1.15;
-    const maxLineW = w * 0.84;
+    ctx.save();
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.font = font;
 
-    // Word wrap into up to 2 balanced lines
-    const lines: Array<typeof formattedWords> = [[]];
-    let currentW = 0;
-    for (const wd of formattedWords) {
-      const mw = ctx.measureText(wd.label).width;
-      const lastLine = lines[lines.length - 1];
-      if (lastLine.length > 0 && currentW + spaceW + mw > maxLineW) {
-        lines.push([wd]);
-        currentW = mw;
-      } else {
-        currentW += (lastLine.length > 0 ? spaceW : 0) + mw;
-        lastLine.push(wd);
+    // Cache wrapped caption layout & word widths so measureText runs once per chunk (invalidates on text/timing/style edits)
+    const layoutKey = `${chunk.id}|${chunk.start}|${chunk.end}|${chunk.text}|${w}x${h}|${fontSize}|${captions.style}|${captions.uppercase ? 1 : 0}`;
+    let layout = this.captionLayoutCache;
+    if (!layout || layout.key !== layoutKey) {
+      const displayWords = chunk.words.length
+        ? chunk.words
+        : [{ text: chunk.text, start: chunk.start, end: chunk.end }];
+      const measuredWords = displayWords.map((wd) => {
+        const label = captions.uppercase ? wd.text.toUpperCase() : wd.text;
+        return {
+          ...wd,
+          label,
+          width: ctx.measureText(label).width,
+        };
+      });
+
+      const spaceW = ctx.measureText(" ").width * 1.15;
+      const maxLineW = w * 0.84;
+
+      const rawLines: Array<typeof measuredWords> = [[]];
+      let currentW = 0;
+      for (const wd of measuredWords) {
+        const lastLine = rawLines[rawLines.length - 1];
+        if (lastLine.length > 0 && currentW + spaceW + wd.width > maxLineW) {
+          rawLines.push([wd]);
+          currentW = wd.width;
+        } else {
+          currentW += (lastLine.length > 0 ? spaceW : 0) + wd.width;
+          lastLine.push(wd);
+        }
       }
+
+      const lines = rawLines.map((ln) => ({
+        words: ln,
+        lineW: ln.reduce((acc, wd, i) => acc + wd.width + (i > 0 ? spaceW : 0), 0),
+      }));
+      const widest = lines.reduce((max, ln) => Math.max(max, ln.lineW), 0);
+      const lineH = fontSize * 1.24;
+      const blockH = lines.length * lineH;
+
+      layout = { key: layoutKey, font, spaceW, widest, lineH, blockH, lines };
+      this.captionLayoutCache = layout;
     }
 
-    const lineH = fontSize * 1.24;
-    const blockH = lines.length * lineH;
+    const { spaceW, widest, lineH, blockH, lines } = layout;
     const blockTop = centerY - blockH * 0.5;
 
     // Pill box background for Clean Pill Box style
     if (captions.style === "clean_pill") {
-      const widest = Math.max(
-        ...lines.map((ln) =>
-          ln.reduce((acc, wd, i) => acc + ctx.measureText(wd.label).width + (i > 0 ? spaceW : 0), 0)
-        )
-      );
       const padX = fontSize * 0.52;
       const padY = fontSize * 0.28;
       const rx = centerX - widest * 0.5 - padX;
@@ -597,15 +707,11 @@ export class ReelForgeCompositor {
     }
 
     lines.forEach((line, lineIdx) => {
-      const lineW = line.reduce(
-        (acc, wd, i) => acc + ctx.measureText(wd.label).width + (i > 0 ? spaceW : 0),
-        0
-      );
-      let cursorX = centerX - lineW * 0.5;
+      let cursorX = centerX - line.lineW * 0.5;
       const y = blockTop + lineIdx * lineH + lineH * 0.5;
 
-      for (const wd of line) {
-        const mw = ctx.measureText(wd.label).width;
+      for (const wd of line.words) {
+        const mw = wd.width;
         const isActive = time >= wd.start - 0.03 && time <= wd.end + 0.08;
         const isPast = time > wd.end + 0.08;
         const wordCx = cursorX + mw * 0.5;
