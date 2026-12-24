@@ -59,6 +59,12 @@ function safeNum(val: unknown, fallback: number, min: number, max: number): numb
 }
 
 function normalizeProject(project: ReelForgeProject): ReelForgeProject {
+  const rawFinaleTitle = project.exportSettings?.finaleTitle?.trim() ?? "";
+  const migratedFinaleTitle =
+    !rawFinaleTitle || /^reelforge(\s+studio)?$/i.test(rawFinaleTitle)
+      ? "THE LAST THEORY"
+      : project.exportSettings.finaleTitle;
+
   return {
     ...project,
     globalMasterSpeed: safeNum(project.globalMasterSpeed, 1, 0.5, 2.0),
@@ -67,6 +73,10 @@ function normalizeProject(project: ReelForgeProject): ReelForgeProject {
     linkGlobalSpeed: Boolean(project.linkGlobalSpeed),
     syncCaptionsToAudioPace: project.syncCaptionsToAudioPace !== false,
     sfxVolume: safeNum(project.sfxVolume, 0.17, 0, 0.3),
+    exportSettings: {
+      ...project.exportSettings,
+      finaleTitle: migratedFinaleTitle,
+    },
     scenes: (project.scenes ?? []).map((sc) => ({
       ...sc,
       duration: safeNum(sc.duration, 3.6, 0.3, 30),
