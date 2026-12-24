@@ -44,8 +44,8 @@ Your Idea → GPT Prompt → Dry Voiceover + Images/Videos → THE LAST THEORY �
 
 ### 1. Download the Project
 ```bash
-git clone https://github.com/FAIZKHANMOHAMMED/reelforge-studio.git
-cd reelforge-studio
+git clone https://github.com/FAIZKHANMOHAMMED/the-last-theory.git
+cd the-last-theory
 ```
 
 ### 2. Install Dependencies
