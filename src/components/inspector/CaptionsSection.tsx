@@ -107,12 +107,12 @@ export function CaptionsSection({
 
   const handleExportSrt = () => {
     const content = exportChunksToSrt(getTimelineChunksForExport(), captions.uppercase);
-    downloadBlob(new Blob([content], { type: "text/plain;charset=utf-8" }), "reelforge-captions.srt");
+    downloadBlob(new Blob([content], { type: "text/plain;charset=utf-8" }), "the-last-theory-captions.srt");
   };
 
   const handleExportVtt = () => {
     const content = exportChunksToVtt(getTimelineChunksForExport(), captions.uppercase);
-    downloadBlob(new Blob([content], { type: "text/vtt;charset=utf-8" }), "reelforge-captions.vtt");
+    downloadBlob(new Blob([content], { type: "text/vtt;charset=utf-8" }), "the-last-theory-captions.vtt");
   };
 
   return (

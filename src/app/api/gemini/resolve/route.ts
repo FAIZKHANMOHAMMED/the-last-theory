@@ -39,7 +39,7 @@ export async function POST(req: Request) {
           ? "Respond with OK"
           : body.mode === "diagnose"
           ? `${body.systemPrompt ?? ""}\n\nDiagnostic Snapshot:\n${JSON.stringify(body.snapshot, null, 2)}`
-          : `You are ReelForge Studio AI Copilot (aspect ratio: ${String(body.context?.aspectRatio ?? "9:16")}, scenes: ${String(body.context?.sceneCount ?? 0)}). Answer concisely:\n${body.question ?? ""}`;
+          : `You are THE LAST THEORY AI Copilot (aspect ratio: ${String(body.context?.aspectRatio ?? "9:16")}, scenes: ${String(body.context?.sceneCount ?? 0)}). Answer concisely:\n${body.question ?? ""}`;
 
       const restRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -100,10 +100,10 @@ export async function POST(req: Request) {
     }
 
     // In-Editor AI Copilot
-    const copilotPrompt = `You are the concise in-editor AI Copilot inside ReelForge Studio (browser-based motion-graphics & reel maker with Canvas 2D, Web Audio, auto-captions, transitions, color grading, and MediaRecorder export).
+    const copilotPrompt = `You are the concise in-editor AI Copilot inside THE LAST THEORY (browser-based motion-graphics & reel maker with Canvas 2D, Web Audio, auto-captions, transitions, color grading, and MediaRecorder export).
 Current project context: ${JSON.stringify(body.context ?? {})}
 User question: ${body.question ?? ""}
-Respond in 2-5 crisp sentences or short bullet points with practical ReelForge workflow guidance.`;
+Respond in 2-5 crisp sentences or short bullet points with practical THE LAST THEORY workflow guidance.`;
 
     const response = await ai.models.generateContent({
       model,

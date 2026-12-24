@@ -1,6 +1,6 @@
-# ReelForge Studio
+# THE LAST THEORY
 
-**ReelForge Studio** is a free, browser-based video editor for making short-form reels, Shorts, TikToks, and YouTube videos — with **animated scenes**, **voiceover auto-sync**, **live karaoke captions**, **audio & video pace control**, and **one-click video export**.
+**THE LAST THEORY** is a free, browser-based video editor for making short-form reels, Shorts, TikToks, and YouTube videos — with **animated scenes**, **voiceover auto-sync**, **live karaoke captions**, **audio & video pace control**, and **one-click video export**.
 
 Everything runs directly inside your web browser. Your projects and media stay saved on your own computer (no uploading private videos to a server).
 
@@ -8,7 +8,7 @@ Everything runs directly inside your web browser. Your projects and media stay s
 
 ## Table of Contents
 
-1. [How ReelForge Studio Works (Plain English)](#how-reelforge-studio-works)
+1. [How THE LAST THEORY Works (Plain English)](#how-the-last-theory-works)
 2. [Step-by-Step Setup (First Time)](#step-by-step-setup)
 3. [Step-by-Step: Make Your First Video with GPT](#step-by-step-make-your-first-video-with-gpt)
 4. [Copy-Paste All-in-One GPT Prompt](#copy-paste-all-in-one-gpt-prompt)
@@ -19,18 +19,18 @@ Everything runs directly inside your web browser. Your projects and media stay s
 
 ---
 
-## How ReelForge Studio Works
+## How THE LAST THEORY Works
 
-Think of ReelForge Studio as **5 simple building blocks** synced to a single accurate clock:
+Think of THE LAST THEORY as **5 simple building blocks** synced to a single accurate clock:
 
 1. **Scenes** — The visual slices of your video (uploaded images, video clips, or built-in animated backgrounds).
-2. **Audio** — Your **dry voiceover** file (`.mp3`, `.wav`, `.ogg`, `.m4a`). ReelForge analyzes the audio to find natural spoken pauses every `20ms`.
+2. **Audio** — Your **dry voiceover** file (`.mp3`, `.wav`, `.ogg`, `.m4a`). THE LAST THEORY analyzes the audio to find natural spoken pauses every `20ms`.
 3. **Captions** — Your spoken script is automatically matched to those pauses and highlighted **word-by-word** as the video plays.
 4. **Pace** — Control the speed of your **whole video**, **only the visuals**, **only the voiceover**, or **each individual scene** — captions stay locked to the audio automatically.
 5. **Export** — Records your finished video directly in the browser as **MP4** (or **WebM** if your browser doesn't support H.264 MP4 recording) in `1080p` or `4K`.
 
 ```text
-Your Idea → GPT Prompt → Dry Voiceover + Images/Videos → ReelForge Studio → Exported Video
+Your Idea → GPT Prompt → Dry Voiceover + Images/Videos → THE LAST THEORY → Exported Video
 ```
 
 ---
@@ -66,7 +66,7 @@ Copy-Item .env.example .env.local
 cp .env.example .env.local
 ```
 
-### 4. Start ReelForge Studio
+### 4. Start THE LAST THEORY
 ```bash
 npm run dev
 ```
@@ -76,7 +76,7 @@ Go to: **http://localhost:3000**
 
 You should immediately see the live preview stage on the left and the 5 inspector tabs on the right: **Scenes · Pace · Audio · Captions · Export**.
 
-> **Tip:** Your work auto-saves in your browser's local storage (`IndexedDB`). You can also click the **Projects** button in the top bar to create new projects or export a `.reelforge.json` backup.
+> **Tip:** Your work auto-saves in your browser's local storage (`IndexedDB`). You can also click the **Projects** button in the top bar to create new projects or export a `.thelasttheory.json` backup.
 
 ---
 
@@ -85,28 +85,28 @@ You should immediately see the live preview stage on the left and the 5 inspecto
 Follow these 7 steps from blank idea to finished video:
 
 ### Step 1 — Generate Your Plan with GPT
-1. Copy the [All-in-One GPT Prompt](#copy-paste-all-in-one-gpt-prompt) below (also saved in [REELFORGE_GPT_PROMPT.md](./REELFORGE_GPT_PROMPT.md)).
+1. Copy the [All-in-One GPT Prompt](#copy-paste-all-in-one-gpt-prompt) below (also saved in [THE_LAST_THEORY_GPT_PROMPT.md](./THE_LAST_THEORY_GPT_PROMPT.md)).
 2. Replace the bracketed fields in `=== BRIEF ===` (Topic, Audience/Tone, Aspect Ratio, Target Duration, Scenes, Visual Style, TTS Tool).
 3. Paste it into ChatGPT (or any AI assistant). You'll get:
    - A shared visual style lock
    - Voiceover delivery instructions
    - A clean spoken script ready for both TTS and captions
-   - Global ReelForge settings
+   - Global THE LAST THEORY settings
    - A complete scene-by-scene breakdown with image/video prompts
 
 ### Step 2 — Generate a Clean ("Dry") Voiceover
 1. Paste **Section 2 (Voiceover Profile)** and **Section 3 (Clean Spoken Script)** into your text-to-speech tool (ElevenLabs, OpenAI TTS, Google AI Studio, etc.) — or record your own mic.
 2. Export as **`.mp3`, `.wav`, `.ogg`, or `.m4a`**.
-3. **Important:** Keep the audio **voice only** (no background music, no heavy reverb, no baked-in sound effects). ReelForge detects silent gaps automatically — music fills those gaps and makes auto-sync less accurate.
+3. **Important:** Keep the audio **voice only** (no background music, no heavy reverb, no baked-in sound effects). THE LAST THEORY detects silent gaps automatically — music fills those gaps and makes auto-sync less accurate.
 
 ### Step 3 — Generate Your Visuals
 1. Copy each scene's **Image/Video Prompt** from **Section 5** into your image/video generator (Midjourney, Flux, Kling, Runway, Sora, Veo, etc.).
 2. Generate images (`.png`, `.jpg`, `.webp`) or short video clips (`.mp4`, `.webm`, `.mov`) in the **same aspect ratio** as your project (`9:16`, `16:9`, `1:1`, or `4:5`).
 3. Leave clean space near the lower third so captions stay easy to read.
 
-### Step 4 — Upload Voiceover & Visuals in ReelForge Studio
+### Step 4 — Upload Voiceover & Visuals in THE LAST THEORY
 1. Open the **Audio** tab → click **Upload Voiceover** → pick your dry voiceover file.
-   - ReelForge automatically decodes the audio, maps active speech segments and pauses, and snaps your scenes & captions.
+   - THE LAST THEORY automatically decodes the audio, maps active speech segments and pauses, and snaps your scenes & captions.
 2. Open the **Scenes** tab → click **Bulk Upload** (or drag & drop a file directly onto any scene card).
    - Add, duplicate, delete, or drag cards to reorder as many scenes as you want.
    - For video clips, you can trim `Trim Start` / `Trim End`, mute/unmute, adjust volume, and choose **Loop** or **Freeze Last Frame**.
@@ -138,10 +138,10 @@ Follow these 7 steps from blank idea to finished video:
 
 ## Copy-Paste All-in-One GPT Prompt
 
-*(Also stored separately in [REELFORGE_GPT_PROMPT.md](./REELFORGE_GPT_PROMPT.md) for quick sharing.)*
+*(Also stored separately in [THE_LAST_THEORY_GPT_PROMPT.md](./THE_LAST_THEORY_GPT_PROMPT.md) for quick sharing.)*
 
 ```text
-You are a short-form film director, scriptwriter, and voiceover director creating a complete production package for ReelForge Studio.
+You are a short-form film director, scriptwriter, and voiceover director creating a complete production package for THE LAST THEORY.
 
 === BRIEF ===
 Topic: [YOUR TOPIC]
@@ -162,13 +162,13 @@ TTS Tool: [e.g., ElevenLabs / OpenAI TTS / Google AI Studio]
    - Voice type, warmth/texture, speaking pace (~145 WPM), emotion curve (hook -> build -> outro).
    - Note: dry isolated voice only, no background music, no reverb, no baked-in SFX.
 
-3. CLEAN SPOKEN SCRIPT (paste-ready for BOTH TTS and ReelForge Captions)
+3. CLEAN SPOKEN SCRIPT (paste-ready for BOTH TTS and THE LAST THEORY Captions)
    - Plain spoken words only (~2.5 words/sec for [TARGET DURATION]).
    - NO [brackets], NO stage directions, NO emojis.
    - Spell out numbers/symbols as spoken ("twenty-four", not "24").
-   - Use periods (.) and ellipses (...) intentionally for natural 0.3-0.6s pauses so ReelForge's 20ms RMS pause detector syncs captions and cuts cleanly.
+   - Use periods (.) and ellipses (...) intentionally for natural 0.3-0.6s pauses so THE LAST THEORY's 20ms RMS pause detector syncs captions and cuts cleanly.
 
-4. GLOBAL REELFORGE SETTINGS
+4. GLOBAL THE LAST THEORY SETTINGS
    - Aspect Ratio: 9:16 | 16:9 | 1:1 | 4:5
    - Caption Style: viral_pop | crimson_thriller | clean_pill | minimal_cinema
    - Words per Chunk: [2-4]
@@ -221,7 +221,7 @@ TTS Tool: [e.g., ElevenLabs / OpenAI TTS / Google AI Studio]
 
 ## Optional: Connect Gemini AI or Cloud Features
 
-You can run ReelForge Studio completely free and offline with zero API keys. If you want built-in AI troubleshooting or cloud hooks, add these to `.env.local`:
+You can run THE LAST THEORY completely free and offline with zero API keys. If you want built-in AI troubleshooting or cloud hooks, add these to `.env.local`:
 
 - `GEMINI_API_KEY` — Server-side fallback Gemini key *(users can also click **Connect Gemini** in the top bar to sign in via Google OAuth or paste their own key, encrypted locally with AES-GCM)*.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` — Enable Google OAuth 2.0 sign-in inside the **Connect Gemini** modal.
@@ -247,6 +247,6 @@ You can run ReelForge Studio completely free and offline with zero API keys. If 
   - Make sure your voiceover is **dry voice only** (no background music) and matches the script in the **Captions** tab.
   - You can fine-tune individual chunks directly in the **Inline Chunk Editor** using the `-` / `+` buttons or the **Pin** button at the live playhead.
 - **Export downloads `.webm` instead of `.mp4`?**
-  - Some browsers don't support H.264 MP4 inside `MediaRecorder`. ReelForge automatically falls back to WebM VP9/Opus so exports never fail. Use Chrome or Edge for best MP4 support.
+  - Some browsers don't support H.264 MP4 inside `MediaRecorder`. THE LAST THEORY automatically falls back to WebM VP9/Opus so exports never fail. Use Chrome or Edge for best MP4 support.
 - **Need to report or fix an issue inside the app?**
   - Click **Connect Gemini** (top bar) → **Resolve with Gemini** for a plain-English diagnosis and one-click safe auto-fixes (automatically creates an IndexedDB recovery backup first).

@@ -232,7 +232,7 @@ interface StudioState {
   dismissToast: (id: string) => void;
 }
 
-const initialProject = withInitialCaptions(createDemoProject("Signal Beyond — Launch Reel", true));
+const initialProject = withInitialCaptions(createDemoProject("THE LAST THEORY — Launch Reel", true));
 
 export const useStudioStore = create<StudioState>((set, get) => ({
   project: initialProject,
@@ -374,7 +374,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           return;
         }
       }
-      await get().createNewProject("New ReelForge Project");
+      await get().createNewProject("New THE LAST THEORY Project");
     }
   },
 

@@ -788,7 +788,7 @@ export class ReelForgeCompositor {
 
     ctx.font = `800 ${Math.round(72 * base)}px "Space Grotesk", "Inter", sans-serif`;
     ctx.fillStyle = "#f8fafc";
-    ctx.fillText(project.exportSettings.finaleTitle || "REELFORGE STUDIO", w * 0.5, h * 0.48);
+    ctx.fillText(project.exportSettings.finaleTitle || "THE LAST THEORY", w * 0.5, h * 0.48);
 
     // Accent bar
     const barW = 140 * base * fadeIn;

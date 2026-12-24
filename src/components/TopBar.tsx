@@ -72,7 +72,7 @@ export function TopBar({
           </div>
           <div className="hidden sm:block leading-tight">
             <div className="font-display font-bold text-sm tracking-tight text-white">
-              ReelForge <span className="text-amber-400">Studio</span>
+              THE LAST <span className="text-amber-400">THEORY</span>
             </div>
             <div className="text-[10px] font-mono text-slate-400 truncate max-w-[140px]">
               {project.name}
@@ -218,7 +218,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onImportClick}
-          title="Import .reelforge.json"
+          title="Import .thelasttheory.json"
           className="hidden sm:inline-flex p-1.5 rounded-lg border border-white/10 bg-obsidian-850 hover:bg-obsidian-700 text-slate-200 transition"
         >
           <Upload className="w-3.5 h-3.5" />

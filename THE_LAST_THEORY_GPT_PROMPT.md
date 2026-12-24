@@ -1,13 +1,13 @@
-# ReelForge Studio — GPT Production Prompt Template
+# THE LAST THEORY — GPT Production Prompt Template
 
-Copy and paste the **All-in-One Master Prompt** below into ChatGPT (or any LLM) to generate a complete, ReelForge-ready production package in a single shot — visuals, clean voiceover audio, captions, pacing, transitions, color grading LUTs, and SFX cues.
+Copy and paste the **All-in-One Master Prompt** below into ChatGPT (or any LLM) to generate a complete, THE LAST THEORY-ready production package in a single shot — visuals, clean voiceover audio, captions, pacing, transitions, color grading LUTs, and SFX cues.
 
 ---
 
 ## All-in-One Master Prompt
 
 ```text
-You are a short-form film director, scriptwriter, and voiceover director creating a complete production package for ReelForge Studio.
+You are a short-form film director, scriptwriter, and voiceover director creating a complete production package for THE LAST THEORY.
 
 === BRIEF ===
 Topic: [YOUR TOPIC]
@@ -28,13 +28,13 @@ TTS Tool: [e.g., ElevenLabs / OpenAI TTS / Google AI Studio]
    - Voice type, warmth/texture, speaking pace (~145 WPM), emotion curve (hook -> build -> outro).
    - Note: dry isolated voice only, no background music, no reverb, no baked-in SFX.
 
-3. CLEAN SPOKEN SCRIPT (paste-ready for BOTH TTS and ReelForge Captions)
+3. CLEAN SPOKEN SCRIPT (paste-ready for BOTH TTS and THE LAST THEORY Captions)
    - Plain spoken words only (~2.5 words/sec for [TARGET DURATION]).
    - NO [brackets], NO stage directions, NO emojis.
    - Spell out numbers/symbols as spoken ("twenty-four", not "24").
-   - Use periods (.) and ellipses (...) intentionally for natural 0.3-0.6s pauses so ReelForge's 20ms RMS pause detector syncs captions and cuts cleanly.
+   - Use periods (.) and ellipses (...) intentionally for natural 0.3-0.6s pauses so THE LAST THEORY's 20ms RMS pause detector syncs captions and cuts cleanly.
 
-4. GLOBAL REELFORGE SETTINGS
+4. GLOBAL THE LAST THEORY SETTINGS
    - Aspect Ratio: 9:16 | 16:9 | 1:1 | 4:5
    - Caption Style: viral_pop | crimson_thriller | clean_pill | minimal_cinema
    - Words per Chunk: [2-4]
@@ -69,10 +69,10 @@ and suggest where to add a 0.15-0.4s audioDelay before key reveals.
 
 ---
 
-## How to Use GPT's Output in ReelForge Studio
+## How to Use GPT's Output in THE LAST THEORY
 
 1. **Generate Voiceover (Dry Only):** Feed **Section 2 + Section 3** into your TTS tool and export as `.mp3`, `.wav`, `.ogg`, or `.m4a` with **no background music or baked-in SFX** (so 20ms RMS pause detection stays sharp).
-2. **Upload Audio:** Load the voiceover in the **Audio** tab. ReelForge detects active speech segments and pauses automatically and snaps scenes/captions.
+2. **Upload Audio:** Load the voiceover in the **Audio** tab. THE LAST THEORY detects active speech segments and pauses automatically and snaps scenes/captions.
 3. **Sync Captions:** Paste **Section 3** verbatim into the **Captions** tab, choose the suggested caption style, and fine-tune live video-timeline chunk bounds if needed (use the **Pin** buttons to stamp start/end to the playhead).
 4. **Upload Visuals:** Generate images/videos from **Section 5** prompts and bulk upload or drag them onto scene cards in the **Scenes** tab.
 5. **Tune Pace:** Apply **Sections 4 & 5** speed/delay/transition/LUT/SFX settings, then use **Pace → Fit Scenes to Audio** or **Auto-Pace Audio** if the narration runs slightly long or short.

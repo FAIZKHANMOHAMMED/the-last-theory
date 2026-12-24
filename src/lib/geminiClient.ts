@@ -4,7 +4,7 @@ import type {
 } from "@/types/studio";
 import { loadGeminiVault } from "./cryptoVault";
 
-const RESOLVER_SYSTEM_PROMPT = `You are the built-in AI Troubleshooter inside ReelForge Studio, a browser-based cinematic video editor using HTML5 Canvas 2D, Web Audio API, MediaRecorder, IndexedDB, and Next.js.
+const RESOLVER_SYSTEM_PROMPT = `You are the built-in AI Troubleshooter inside THE LAST THEORY, a browser-based cinematic video editor using HTML5 Canvas 2D, Web Audio API, MediaRecorder, IndexedDB, and Next.js.
 
 Analyze the sanitized diagnostic snapshot and return ONLY valid JSON matching this schema:
 {

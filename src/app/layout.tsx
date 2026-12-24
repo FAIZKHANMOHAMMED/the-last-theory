@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ReelForge Studio — Cinematic Motion-Graphics & Reel Maker",
+  title: "THE LAST THEORY — Cinematic Motion-Graphics & Reel Maker",
   description:
     "Browser-based cinematic motion-graphics video editor, Web Audio locked timeline, auto-captions, and Gemini AI troubleshooting studio.",
 };

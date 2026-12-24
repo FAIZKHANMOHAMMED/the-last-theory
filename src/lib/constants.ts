@@ -220,7 +220,7 @@ export const GEMINI_MODELS = [
 ];
 
 export const DEFAULT_SCRIPT =
-  "In a quiet lab beneath the clouds, a single frame can bend time. Watch closely as light locks onto sound... Every cut breathes. Every shadow remembers. This is ReelForge Studio — cinema engineered in your browser.";
+  "In a quiet lab beneath the clouds, a single frame can bend time. Watch closely as light locks onto sound... Every cut breathes. Every shadow remembers. This is THE LAST THEORY — cinema engineered in your browser.";
 
 export function createDefaultScene(
   overrides: Partial<Scene> & { index?: number } = {}
@@ -269,7 +269,7 @@ export function createDefaultScene(
 }
 
 export function createDemoProject(
-  name = "Signal Beyond — Launch Reel",
+  name = "THE LAST THEORY — Launch Reel",
   deterministic = false
 ): ReelForgeProject {
   const now = deterministic ? 0 : Date.now();
@@ -396,7 +396,7 @@ export function createDemoProject(
       globalFilmGrain: 0.16,
       parallaxDust: true,
       finaleEnabled: true,
-      finaleTitle: "REELFORGE STUDIO",
+      finaleTitle: "THE LAST THEORY",
       finaleSubtitle: "CRAFTED IN MOTION",
       finaleDuration: 2.2,
       showSafeZone: false,

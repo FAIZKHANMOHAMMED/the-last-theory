@@ -73,7 +73,7 @@ export function ProjectsModal({ onImportClick, onHydrated }: ProjectsModalProps)
           <div>
             <h2 className="font-display font-bold text-base text-white">Projects Dashboard</h2>
             <p className="text-[11px] text-slate-400">
-              Auto-saved locally in IndexedDB · Export portable `.reelforge.json` bundles
+              Auto-saved locally in IndexedDB · Export portable `.thelasttheory.json` bundles
             </p>
           </div>
           <button
@@ -125,7 +125,7 @@ export function ProjectsModal({ onImportClick, onHydrated }: ProjectsModalProps)
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-semibold text-xs transition"
               >
                 <Download className="w-3.5 h-3.5" />
-                Export .reelforge.json
+                Export .thelasttheory.json
               </button>
               <button
                 type="button"
@@ -136,7 +136,7 @@ export function ProjectsModal({ onImportClick, onHydrated }: ProjectsModalProps)
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 bg-obsidian-850 hover:bg-obsidian-700 text-slate-200 text-xs transition"
               >
                 <Upload className="w-3.5 h-3.5" />
-                Import .reelforge.json
+                Import .thelasttheory.json
               </button>
             </div>
           </div>

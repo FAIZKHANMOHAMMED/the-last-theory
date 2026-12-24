@@ -635,7 +635,7 @@ export function StudioShell() {
         createDiagnosticEvent(
           "storage",
           "error",
-          `Failed to import "${file.name}". Ensure it is a valid .reelforge.json file.`,
+          `Failed to import "${file.name}". Ensure it is a valid .thelasttheory.json or .reelforge.json file.`,
           err
         )
       );
@@ -665,7 +665,7 @@ export function StudioShell() {
       <input
         ref={importInputRef}
         type="file"
-        accept=".json,.reelforge.json,application/json"
+        accept=".json,.thelasttheory.json,.reelforge.json,application/json"
         className="hidden"
         onChange={handleImportFile}
       />

@@ -6,7 +6,7 @@ import { downloadBlob, uid } from "./utils";
 const MAX_EMBED_BYTES = 1.5 * 1024 * 1024; // 1.5 MB threshold for inline DataURL embedding
 
 export interface ReelForgeBundle {
-  format: "reelforge.project";
+  format: "thelasttheory.project" | "reelforge.project";
   schemaVersion: number;
   exportedAt: string;
   project: ReelForgeProject;
@@ -76,7 +76,7 @@ export async function exportProjectFile(
   };
 
   const bundle: ReelForgeBundle = {
-    format: "reelforge.project",
+    format: "thelasttheory.project",
     schemaVersion: PROJECT_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     project: sanitizedProject,
@@ -86,8 +86,8 @@ export async function exportProjectFile(
   const safeSlug = project.name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "") || "reelforge-project";
-  const fileName = `${safeSlug}.reelforge.json`;
+    .replace(/^-|-$/g, "") || "the-last-theory-project";
+  const fileName = `${safeSlug}.thelasttheory.json`;
   const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
   downloadBlob(blob, fileName);
 
@@ -105,14 +105,14 @@ export async function importProjectFile(file: File): Promise<{
     typeof parsed === "object" &&
     parsed !== null &&
     "format" in parsed &&
-    parsed.format === "reelforge.project";
+    (parsed.format === "thelasttheory.project" || parsed.format === "reelforge.project");
 
   const project: ReelForgeProject = isBundle
     ? (parsed as ReelForgeBundle).project
     : (parsed as ReelForgeProject);
 
   if (!project || !Array.isArray(project.scenes)) {
-    throw new Error("Invalid .reelforge.json file: missing project scenes array.");
+    throw new Error("Invalid .thelasttheory.json file: missing project scenes array.");
   }
 
   // Assign a fresh ID on import to avoid silently overwriting active work

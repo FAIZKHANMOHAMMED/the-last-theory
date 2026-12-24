@@ -223,7 +223,7 @@ export async function exportProjectVideo(
     project.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "reelforge-export";
+      .replace(/^-|-$/g, "") || "the-last-theory-export";
   const ratioSlug = project.aspectRatio.replace(":", "x");
   const fileName = `${slug}_${ratioSlug}_${project.exportSettings.resolution}.${ext}`;
 

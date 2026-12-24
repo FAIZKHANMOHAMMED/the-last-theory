@@ -42,7 +42,7 @@ export function MissingMediaModal({
 
         <div className="p-5 space-y-3 max-h-[60vh] overflow-y-auto">
           <p className="text-xs text-slate-300">
-            This imported <code className="text-amber-300">.reelforge.json</code> references local
+            This imported <code className="text-amber-300">.thelasttheory.json</code> references local
             files that were too large to embed inline. Relink them below or fall back to built-in
             procedural art.
           </p>

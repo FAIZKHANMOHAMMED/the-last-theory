@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 /**
  * Modular ASR / Forced-Alignment endpoint hook.
  * Connect a cloud Whisper or word-level forced-alignment API via `ASR_API_URL` and `ASR_API_KEY`.
- * Returns `{ configured: false }` when unset so ReelForge seamlessly uses its built-in
+ * Returns `{ configured: false }` when unset so THE LAST THEORY seamlessly uses its built-in
  * 20ms RMS Energy Envelope + syllable weighting caption mapper.
  */
 export async function POST(req: Request) {
