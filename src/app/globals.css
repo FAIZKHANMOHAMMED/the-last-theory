@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-inter: "Inter", system-ui, -apple-system, sans-serif;
+    --font-space-grotesk: "Space Grotesk", "Inter", system-ui, sans-serif;
+    --font-jetbrains-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body {
+    height: 100%;
+    background-color: #07080c;
+    color: #f1f5f9;
+  }
+
+  * {
+    border-color: rgba(148, 163, 184, 0.14);
+  }
+}
+
+/* Custom cinematic scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b0d14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #252c40;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #36415d;
+}
+
+/* Studio range sliders */
+input[type="range"].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: #1e2436;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #f59e0b;
+  border: 2px solid #0b0d14;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.3);
+}
+
+input[type="range"].studio-slider::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #f59e0b;
+  border: 2px solid #0b0d14;
+  cursor: pointer;
+}
+
+/* Subtle studio grid backdrop behind preview canvas */
+.studio-stage-grid {
+  background-color: #07080c;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.06), transparent 55%),
+    linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
